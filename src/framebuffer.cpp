@@ -1,7 +1,6 @@
-// MIT License
-//
-// Copyright (c) 2024 Ferhat Geçdoğan All Rights Reserved.
-// Distributed under the terms of the MIT License.
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2024-2026 Ferhat Geçdoğan.
+// This file is part of fre2d.
 //
 #include <framebuffer.hpp>
 #include <iostream>
@@ -9,17 +8,23 @@
 
 namespace fre2d {
 Framebuffer::Framebuffer()
-  : _first_time{true},
-    _width{detail::renderer::default_width},
-    _height{detail::renderer::default_height}, _clear_called{false} {}
+    : _first_time{true},
+      _width{detail::renderer::default_width},
+      _height{detail::renderer::default_height},
+      _fbo_id{0},
+      _clear_called{false} {}
 
-Framebuffer::Framebuffer(GLsizei width,
-                         GLsizei height,
-                         bool use_default,
-                         const char* default_vertex_shader,
-                         const char* default_fragment_shader) noexcept
-  : _first_time{true}, _clear_called{false} {
-  this->initialize(width, height, use_default, default_vertex_shader, default_fragment_shader);
+Framebuffer::Framebuffer(
+  GLsizei width,
+  GLsizei height,
+  bool use_default,
+  char const* default_vertex_shader,
+  char const* default_fragment_shader
+) noexcept
+    : _first_time{true}, _fbo_id{0}, _clear_called{false} {
+  this->initialize(
+    width, height, use_default, default_vertex_shader, default_fragment_shader
+  );
 }
 
 Framebuffer::~Framebuffer() noexcept {
@@ -30,21 +35,20 @@ Framebuffer::~Framebuffer() noexcept {
 
 void Framebuffer::bind() noexcept {
   glBindFramebuffer(GL_FRAMEBUFFER, this->get_fbo_id());
-  // since fre2d::Framebuffer can work with custom or default framebuffers;
-  // it's okay to use resize function; check for width and height deltas;
-  // then do appropriated calls. like for default framebuffers just directly
-  // calling glViewport; for customs rebuild depth & stencil renderbuffers and textures etc.
   glViewport(0, 0, this->get_width(), this->get_height());
-  // TODO: z = 0 every time, so we don't need depth test at all. but it might be optional?
-  glEnable(GL_DEPTH_TEST | GL_STENCIL_TEST);
+  glEnable(GL_DEPTH_TEST);
+  glDepthFunc(GL_LEQUAL);
+  glEnable(GL_STENCIL_TEST);
 }
 
-void Framebuffer::initialize(GLsizei width,
-                             GLsizei height,
-                             bool use_default,
-                             const char* default_vertex_shader,
-                             const char* default_fragment_shader,
-                             const AdditionalTextures& additional_textures) noexcept {
+void Framebuffer::initialize(
+  GLsizei width,
+  GLsizei height,
+  bool use_default,
+  char const* default_vertex_shader,
+  char const* default_fragment_shader,
+  AdditionalTextures const& additional_textures
+) noexcept {
   if(!this->_first_time) {
     std::cout << "error: cannot initialize same buffer more than once.\n";
     return;
@@ -91,11 +95,15 @@ void Framebuffer::initialize(GLsizei width,
   glEnableVertexAttribArray(0);
 
   // color attribute (r, g, b, a)
-  glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)(2 * sizeof(float)));
+  glVertexAttribPointer(
+    1, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)(2 * sizeof(float))
+  );
   glEnableVertexAttribArray(1);
 
   // texture coordinate attribute (x, y)
-  glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)(6 * sizeof(float)));
+  glVertexAttribPointer(
+    2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)(6 * sizeof(float))
+  );
   glEnableVertexAttribArray(2);
 
   this->_first_time = false;
@@ -104,7 +112,8 @@ void Framebuffer::initialize(GLsizei width,
 void Framebuffer::unbind() noexcept {
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
   if(this->get_fbo_id() != 0) {
-    glDisable(GL_DEPTH_TEST | GL_STENCIL_TEST);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_STENCIL_TEST);
   }
 }
 
@@ -117,19 +126,22 @@ void Framebuffer::render_texture() noexcept {
     this->_color_buffer.bind(); // slot to 0
     // texture slots for additional textures must start from 1 to 16 or 32
     // depending on the hardware and API support.
-    for(auto& info: this->_additional_textures) {
+    for(auto& info : this->_additional_textures) {
       info.texture.bind(info.sampler_id);
     }
     glDrawArrays(GL_TRIANGLES, 0, 6);
     this->_fb_vao.unbind();
   } else {
-    // if custom framebuffer is being used; then _clear_called won't make any difference
-    // so we don't need to set it to false.
+    // if custom framebuffer is being used; then _clear_called won't make any
+    // difference so we don't need to set it to false.
     this->_clear_called = false;
   }
 }
 
 void Framebuffer::resize(GLsizei width, GLsizei height) noexcept {
+  if(width <= 0 || height <= 0) {
+    return;
+  }
   // check if size changed
   if(width - this->get_width() != 0 || height - this->get_height() != 0) {
     this->_width = width;
@@ -155,81 +167,97 @@ void Framebuffer::resize(GLsizei width, GLsizei height) noexcept {
   }
 }
 
-[[nodiscard]] const GLuint &Framebuffer::get_fbo_id() const noexcept {
+[[nodiscard]] GLuint const& Framebuffer::get_fbo_id() const noexcept {
   return this->_fbo_id;
 }
 
 [[nodiscard]] bool Framebuffer::is_complete() const noexcept {
-  return glCheckNamedFramebufferStatus(this->get_fbo_id(), GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+#if defined(__EMSCRIPTEN__) || defined(FRE2D_EMSCRIPTEN)
+  glBindFramebuffer(GL_FRAMEBUFFER, this->get_fbo_id());
+  return glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+#else
+  return glCheckNamedFramebufferStatus(this->get_fbo_id(), GL_FRAMEBUFFER) ==
+         GL_FRAMEBUFFER_COMPLETE;
+#endif
 }
 
-[[nodiscard]] const GLsizei& Framebuffer::get_width() const noexcept {
+[[nodiscard]] GLsizei const& Framebuffer::get_width() const noexcept {
   return this->_width;
 }
 
-[[nodiscard]] const GLsizei &Framebuffer::get_height() const noexcept {
+[[nodiscard]] GLsizei const& Framebuffer::get_height() const noexcept {
   return this->_height;
 }
 
-  // notice: using this function with default framebuffer will return 0.
-[[nodiscard]] const Texture& Framebuffer::get_color_buffer() const noexcept {
+// notice: using this function with default framebuffer will return 0.
+[[nodiscard]] Texture const& Framebuffer::get_color_buffer() const noexcept {
   return this->_color_buffer;
 }
 
 // notice: using this function with default framebuffer will return 0.
-[[nodiscard]] const Renderbuffer& Framebuffer::get_depth_and_stencil_renderbuffer() const noexcept {
+[[nodiscard]] Renderbuffer const&
+Framebuffer::get_depth_and_stencil_renderbuffer() const noexcept {
   return this->_depth_and_stencil_rb;
 }
 
-[[nodiscard]] const VertexArray& Framebuffer::get_framebuffer_vao() const noexcept {
+[[nodiscard]] VertexArray const&
+Framebuffer::get_framebuffer_vao() const noexcept {
   return this->_fb_vao;
 }
 
-[[nodiscard]] const VertexBuffer& Framebuffer::get_framebuffer_vbo() const noexcept {
+[[nodiscard]] VertexBuffer const&
+Framebuffer::get_framebuffer_vbo() const noexcept {
   return this->_fb_vbo;
 }
 
-[[nodiscard]] const Shader& Framebuffer::get_framebuffer_shader() const noexcept {
+[[nodiscard]] Shader const&
+Framebuffer::get_framebuffer_shader() const noexcept {
   return this->_shader;
 }
 
-void Framebuffer::clear_color(GLfloat red, GLfloat green, GLfloat blue,
-                              GLfloat alpha) noexcept {
+void Framebuffer::clear_color(
+  GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha
+) noexcept {
   if(this->get_fbo_id() != 0) {
     Framebuffer::clear_color_force(red, green, blue, alpha);
     return;
   }
 
-  // if framebuffer is default and _clear_called is false; then call for one time;
-  // which will prevent custom framebuffer second clear_color call.
+  // if framebuffer is default and _clear_called is false; then call for one
+  // time; which will prevent custom framebuffer second clear_color call.
   if(!this->_clear_called) {
     Framebuffer::clear_color_force(red, green, blue, alpha);
     this->_clear_called = true;
   }
 }
 
-// difference between clear_color() and clear_color_force() is, where clear_color() checks
-// to prevent clearing buffer if currently bound framebuffer is default one; clear_color_force()
-// does not perform any checks about this; so you can use it directly.
-// best way is do not use Framebuffer class unless you want to use custom framebuffer since
-// you can't manipulate default framebuffer iirc.
-void Framebuffer::clear_color_force(GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha) noexcept {
+// difference between clear_color() and clear_color_force() is, where
+// clear_color() checks to prevent clearing buffer if currently bound
+// framebuffer is default one; clear_color_force() does not perform any checks
+// about this; so you can use it directly. best way is do not use Framebuffer
+// class unless you want to use custom framebuffer since you can't manipulate
+// default framebuffer iirc.
+void Framebuffer::clear_color_force(
+  GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha
+) noexcept {
   glClearColor(red, green, blue, alpha);
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 }
 
-void Framebuffer::set_additional_textures(const AdditionalTextures& additional_textures) noexcept {
+void Framebuffer::set_additional_textures(
+  AdditionalTextures const& additional_textures
+) noexcept {
   if(additional_textures.empty())
     return;
 
   this->_additional_textures = additional_textures;
   this->_shader.use();
-  for(const auto& info: this->_additional_textures) {
+  for(auto const& info : this->_additional_textures) {
     this->_shader.set_int(info.name, static_cast<GLint>(info.sampler_id));
   }
 }
 
-[[nodiscard]] const AdditionalTextures&
+[[nodiscard]] AdditionalTextures const&
 Framebuffer::get_additional_textures() const noexcept {
   return this->_additional_textures;
 }

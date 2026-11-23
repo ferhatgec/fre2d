@@ -5,16 +5,53 @@
 #include <circle.hpp>
 #include <renderer.hpp>
 #include <label.hpp>
+#define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
-#include <glad/glad.h> // load after GLFW
+#include <gl_header.hpp> // load after GLFW
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#include <emscripten/html5.h>
+#endif
+#include <algorithm>
+#include <cmath>
+#include <filesystem>
+#include <functional>
 #include <numbers>
 #include <iostream>
+#include <string>
+
+namespace {
+std::string resolve_example_asset(const char* filename) {
+  const std::string candidates[] = {
+    std::string("/example/") + filename,
+    std::string("example/") + filename,
+    std::string("../example/") + filename,
+    std::string("../../example/") + filename,
+    std::string(filename)
+  };
+  std::error_code ec;
+  for (const auto& c : candidates) {
+    if (std::filesystem::exists(c, ec)) {
+      return c;
+    }
+  }
+  return std::string("../../example/") + filename;
+}
+#ifdef __EMSCRIPTEN__
+void emscripten_loop_thunk(void* arg) {
+  auto* fn = static_cast<std::function<void()>*>(arg);
+  (*fn)();
+}
+#endif
+} // namespace
 
 // it's only single file that shows fre2d example window; so it's okay to keep
 // it in global scope.
 using namespace fre2d;
 
 std::unique_ptr<Renderer> renderer;
+Framebuffer* g_custom_fb { nullptr };
+GLFWwindow* g_window { nullptr };
 
 void framebuffer_size_callback(GLFWwindow*, int, int);
 void window_key_process(GLFWwindow*);
@@ -27,6 +64,11 @@ float delta_time { 0.f };
 
 int main() {
   glfwInit();
+#if defined(__EMSCRIPTEN__) || defined(FRE2D_EMSCRIPTEN)
+  glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_ES_API);
+  glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+  glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
+#else
   // use OpenGL 4.5
   glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
   glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 5);
@@ -34,8 +76,10 @@ int main() {
   // don't forget to select core profile.
   glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
   glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, GLFW_TRUE);
+#endif
 
   GLFWwindow* window = glfwCreateWindow(Width, Height, "fre2d example", NULL, NULL);
+  g_window = window;
 
   if (window == NULL) {
     std::cout << "error: failed to create window\n";
@@ -47,29 +91,33 @@ int main() {
   glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
   glfwSetScrollCallback(window, window_scroll_callback);
 
-
+#if !defined(__EMSCRIPTEN__) && !defined(FRE2D_EMSCRIPTEN)
   if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
     std::cout << "error: failed to initialize GLAD\n";
     glfwTerminate();
     return -1;
   }
-
+#endif
 
   // we need to enable blending for text rendering.
   // TODO: this might be moved into Renderer initialize() function
   glEnable(GL_BLEND);
+#if !defined(__EMSCRIPTEN__) && !defined(FRE2D_EMSCRIPTEN)
   glEnable(GL_DEBUG_OUTPUT);
   glDebugMessageCallback(error_callback, 0);
+#endif
   glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
   // we will draw everything on to this framebuffer.
   Framebuffer custom_framebuffer(Width, Height, false);
+  g_custom_fb = &custom_framebuffer;
   Rectangle custom_framebuffer_quad(Width, Height, detail::drawable::default_position, detail::drawable::default_color);
 
 
   constexpr auto main_framebuffer_vertex_shader = detail::framebuffer::default_vertex;
-  constexpr auto main_framebuffer_fragment_shader = R"(
-#version 450 core
+  constexpr auto main_framebuffer_fragment_shader =
+  fre2d_default_glsl_version
+  R"(
 in vec2 TexCoords;
 in vec4 Color;
 out vec4 FragColor;
@@ -133,8 +181,11 @@ FragColor = texture(SecondaryTexture, TexCoords) * texture(ScreenTexture, TexCoo
   const auto& fb = renderer->get_framebuffer();
 
   // load texture
-  Texture tex("../../example/gechland.apartment.png");
-  Texture tex1("../../example/gechland.icon.png");
+  const std::string apt_path = resolve_example_asset("gechland.apartment.png");
+  const std::string icon_path = resolve_example_asset("gechland.icon.png");
+  const std::string font_path = resolve_example_asset("JetBrainsMono-Regular.ttf");
+  Texture tex(apt_path.c_str());
+  Texture tex1(icon_path.c_str());
 
   Rectangle rect(
     500,
@@ -181,7 +232,7 @@ FragColor = texture(SecondaryTexture, TexCoords) * texture(ScreenTexture, TexCoo
   FontManager font_manager(true);
 
   // load font
-  Font font(font_manager, "../../example/JetBrainsMono-Regular.ttf", 96);
+  Font font(font_manager, font_path.c_str(), 96);
 
   // load default text shaders
   Shader text_shader(detail::label::default_vertex, detail::label::default_fragment);
@@ -212,8 +263,7 @@ FragColor = texture(SecondaryTexture, TexCoords) * texture(ScreenTexture, TexCoo
   // used for delta time calculation
   float last_frame { 0.0f };
 
-  // render loop
-  while (!glfwWindowShouldClose(window)) {
+  std::function<void()> tick_frame = [&]() {
     // delta time calculation
     auto current_frame { static_cast<float>(glfwGetTime()) };
     delta_time = current_frame - last_frame;
@@ -236,6 +286,7 @@ FragColor = texture(SecondaryTexture, TexCoords) * texture(ScreenTexture, TexCoo
       x.set_position(x.get_position() + glm::vec2{velocity, 0.f});
 
     window_key_process(window);
+    renderer->get_light_manager()->update_buffers();
 
     custom_framebuffer.call([&] {
       custom_framebuffer.clear_color(0.f, 0.f, 0.f, 1.f);
@@ -274,7 +325,7 @@ FragColor = texture(SecondaryTexture, TexCoords) * texture(ScreenTexture, TexCoo
 
     // with default framebuffer, this instruction won't affect current one.
     // if you are using custom framebuffers and not default, this call will not do anything
-    fb->clear_color(1.0f, 1.0f, 1.0f, 1.0f);
+    fb->clear_color(1.0f, 1.0f, 1.0f, 1.f);
 
     // render the screen quad with the framebuffer's texture
     fb->render_texture();
@@ -282,7 +333,37 @@ FragColor = texture(SecondaryTexture, TexCoords) * texture(ScreenTexture, TexCoo
     // swap buffers and poll IO events
     glfwSwapBuffers(window);
     glfwPollEvents();
+  };
+
+#ifdef __EMSCRIPTEN__
+  auto sync_canvas_size = [&]() {
+    const int css_w = EM_ASM_INT({ return Math.max(320, Math.round(window.innerWidth || 800)); });
+    const int css_h = EM_ASM_INT({ return Math.max(240, Math.round(window.innerHeight || 600)); });
+    const double dpr = std::clamp(EM_ASM_DOUBLE({ return window.devicePixelRatio || 1.0; }), 1.0, 2.0);
+    const int w = std::max(320, static_cast<int>(std::lround(css_w * dpr)));
+    const int h = std::max(240, static_cast<int>(std::lround(css_h * dpr)));
+    glfwSetWindowSize(window, w, h);
+    framebuffer_size_callback(window, w, h);
+  };
+  sync_canvas_size();
+  emscripten_set_resize_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, nullptr, EM_FALSE,
+    [](int, const EmscriptenUiEvent*, void*) -> EM_BOOL {
+      if (!g_window) return EM_FALSE;
+      const int css_w = EM_ASM_INT({ return Math.max(320, Math.round(window.innerWidth || 800)); });
+      const int css_h = EM_ASM_INT({ return Math.max(240, Math.round(window.innerHeight || 600)); });
+      const double dpr = std::clamp(EM_ASM_DOUBLE({ return window.devicePixelRatio || 1.0; }), 1.0, 2.0);
+      const int w = std::max(320, static_cast<int>(std::lround(css_w * dpr)));
+      const int h = std::max(240, static_cast<int>(std::lround(css_h * dpr)));
+      glfwSetWindowSize(g_window, w, h);
+      framebuffer_size_callback(g_window, w, h);
+      return EM_TRUE;
+    });
+  emscripten_set_main_loop_arg(&emscripten_loop_thunk, &tick_frame, 0, 1);
+#else
+  while (!glfwWindowShouldClose(window)) {
+    tick_frame();
   }
+#endif
   glfwTerminate();
   return 0;
 }
@@ -344,15 +425,27 @@ void window_key_process(GLFWwindow* window) {
 }
 
 void window_scroll_callback(GLFWwindow* window, double xoffset, double yoffset) {
+  (void)window;
+  (void)xoffset;
   // there might be exceptions of this but we don't need xoffset for mouse wheel.
   if(yoffset > 0.f) {
     renderer->get_camera()->set_zoom_factor(renderer->get_camera()->get_zoom_factor() + 0.10f);
   } else if(yoffset < 0.f) {
-    renderer->get_camera()->set_zoom_factor(renderer->get_camera()->get_zoom_factor() - 0.10f);
+    renderer->get_camera()->set_zoom_factor(std::max(0.10f, renderer->get_camera()->get_zoom_factor() - 0.10f));
   }
 }
 
 void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
+  (void)window;
+  if (width <= 0 || height <= 0 || !renderer) return;
+  if (g_custom_fb) {
+    g_custom_fb->resize(width, height);
+  }
   // automatically resize both camera and framebuffer (default too)
-  renderer->get_framebuffer()->resize(width, height);
+  renderer->resize(width, height);
+  if (g_custom_fb) {
+    renderer->get_framebuffer()->set_additional_textures(std::vector {
+      AdditionalTexturesInfo{1, "SecondaryTexture", g_custom_fb->get_color_buffer()}
+    });
+  }
 }

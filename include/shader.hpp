@@ -1,12 +1,11 @@
-// MIT License
-//
-// Copyright (c) 2024-2025 Ferhat Geçdoğan All Rights Reserved.
-// Distributed under the terms of the MIT License.
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2024-2026 Ferhat Geçdoğan.
+// This file is part of fre2d.
 //
 #pragma once
 
 #include <memory>
-#include <glad/glad.h>
+#include "gl_header.hpp"
 #include <glm/glm.hpp>
 #include "config.hpp"
 #include "light.hpp"
@@ -37,8 +36,8 @@ R"(
 )";
 
 static constexpr auto default_fragment =
-R"(#version 450 core
-
+fre2d_default_glsl_version
+R"(
 in vec2 TexCoords;
 in vec4 Color;
 in vec2 FragPos;
@@ -48,15 +47,16 @@ out vec4 FragColor;
 uniform sampler2D TextureSampler;
 uniform bool UseTexture;
 uniform bool AffectedByLight;
+uniform vec4 TintColor;
 )"
 fre2d_default_lighting_fragment
 fre2d_default_color_func
 fre2d_default_point_lights_blend_func
 R"(
 void main() {
-  vec4 default_color = calculate_color(Color, TextureSampler, TexCoords, UseTexture);
-  /* if UseTexture = 0.f, it will return Color.
-     if UseTexture = 1.f, then it will return Color * texture(TextureSampler, TexCoords) */
+  vec4 default_color = calculate_color(Color * TintColor, TextureSampler, TexCoords, UseTexture);
+  /* if UseTexture = 0.0, it will return Color.
+     if UseTexture = 1.0, then it will return Color * texture(TextureSampler, TexCoords) */
 
   FragColor = mix(
     point_lights_blend_func(
@@ -66,8 +66,8 @@ void main() {
       TexCoords,
       FragPos
     ),
-    vec4(1.f, 1.f, 1.f, 1.f),
-    1.f - float(AffectedByLight)
+    vec4(1.0, 1.0, 1.0, 1.0),
+    1.0 - float(AffectedByLight)
   );
   FragColor *= default_color;
 })";

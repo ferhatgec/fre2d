@@ -1,11 +1,10 @@
-// MIT License
-//
-// Copyright (c) 2024 Ferhat Geçdoğan All Rights Reserved.
-// Distributed under the terms of the MIT License.
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2024-2026 Ferhat Geçdoğan.
+// This file is part of fre2d.
 //
 #pragma once
 
-#include <glad/glad.h>
+#include "gl_header.hpp"
 #include <glm/glm.hpp>
 
 namespace fre2d {
@@ -14,10 +13,10 @@ namespace detail::camera {
 static constexpr GLfloat default_width { 800.f };
 static constexpr GLfloat default_height { 600.f };
 static constexpr glm::vec3 rotation_axis { 0.f, 0.f, 1.f };
-static constexpr glm::vec3 empty_vec3 { 0.f, 0.f, 1.f }; // used for compare position vector
+static constexpr glm::vec3 empty_vec3 { 0.f, 0.f, 0.f }; // used for compare position vector
 static constexpr glm::vec3 default_position { 0.f, 0.f, 1.f };
 static constexpr glm::vec3 front_vec { -rotation_axis };
-static constexpr glm::vec3 up_vec { 0.f, 1.f, 1.f };
+static constexpr glm::vec3 up_vec { 0.f, 1.f, 0.f };
 } // namespace fre2d::detail::camera
 
 class Camera {

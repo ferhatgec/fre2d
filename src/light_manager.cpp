@@ -1,7 +1,6 @@
-// MIT License
-//
-// Copyright (c) 2025 Ferhat Geçdoğan All Rights Reserved.
-// Distributed under the terms of the MIT License.
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2025-2026 Ferhat Geçdoğan.
+// This file is part of fre2d.
 //
 #include <light_manager.hpp>
 #include <iostream>
@@ -12,9 +11,28 @@ LightManager::LightManager() noexcept
 {}
 
 void LightManager::initialize() noexcept {
-  // TODO: why not allocate more space during initialization?
-  // like 16 slots preallocated and ready to be written to.
+#if defined(__EMSCRIPTEN__) || defined(FRE2D_EMSCRIPTEN)
+  if(this->_point_light_ubo == 0) {
+    glGenBuffers(1, &this->_point_light_ubo);
+  }
+  glBindBuffer(GL_UNIFORM_BUFFER, this->_point_light_ubo);
+  glBufferData(GL_UNIFORM_BUFFER, 64 * sizeof(PointLight) + sizeof(glm::ivec4), nullptr, GL_DYNAMIC_DRAW);
+  glBindBufferBase(GL_UNIFORM_BUFFER, 0, this->_point_light_ubo);
+  glBindBuffer(GL_UNIFORM_BUFFER, 0);
+#else
+  // OpenGL 4.5 SSBO on binding 0
   this->_point_light_ssbo.empty_initialize(0);
+#endif
+}
+
+void LightManager::bind() const noexcept {
+#if defined(__EMSCRIPTEN__) || defined(FRE2D_EMSCRIPTEN)
+  if(this->_point_light_ubo != 0) {
+    glBindBufferBase(GL_UNIFORM_BUFFER, 0, this->_point_light_ubo);
+  }
+#else
+  this->_point_light_ssbo.bind();
+#endif
 }
 
 void LightManager::update_buffers() noexcept {
@@ -23,6 +41,23 @@ void LightManager::update_buffers() noexcept {
 
   this->_point_lights_modified = false;
 
+#if defined(__EMSCRIPTEN__) || defined(FRE2D_EMSCRIPTEN)
+  if(this->_point_light_ubo == 0) return;
+  struct LightUboBlock {
+    PointLight lights[64];
+    glm::ivec4 meta;
+  };
+  static_assert(sizeof(PointLight) == 64);
+  const std::size_t count = std::min<std::size_t>(this->_point_lights.size(), 64);
+  glBindBuffer(GL_UNIFORM_BUFFER, this->_point_light_ubo);
+  if(count > 0) {
+    glBufferSubData(GL_UNIFORM_BUFFER, 0, count * sizeof(PointLight), this->_point_lights.data());
+  }
+  const glm::ivec4 meta{static_cast<int>(count), 0, 0, 0};
+  glBufferSubData(GL_UNIFORM_BUFFER, 64 * sizeof(PointLight), sizeof(glm::ivec4), &meta);
+  glBindBuffer(GL_UNIFORM_BUFFER, 0);
+  this->_point_lights_diff = 0;
+#else
   if(this->_point_lights_diff != 0) {
     this->_point_light_ssbo.bind();
     glBufferData(GL_SHADER_STORAGE_BUFFER,
@@ -32,16 +67,15 @@ void LightManager::update_buffers() noexcept {
     return;
   }
   this->_point_light_ssbo.bind();
-  // same buffer size, no new allocations.
-  // maybe we can align the offset and size to fit only where parts have changed,
-  // but idk if it will worth anything significant since 1 bulk data sent directly
-  // might be better than multiple calls.
-  glBufferSubData(
-      GL_SHADER_STORAGE_BUFFER,
-      0,
-      sizeof(PointLight) * this->_point_lights.size(),
-      this->_point_lights.data()
-  );
+  if(!this->_point_lights.empty()) {
+    glBufferSubData(
+        GL_SHADER_STORAGE_BUFFER,
+        0,
+        sizeof(PointLight) * this->_point_lights.size(),
+        this->_point_lights.data()
+    );
+  }
+#endif
 }
 
 [[nodiscard]] const std::vector<PointLight> &LightManager::get_point_lights() const noexcept {
@@ -73,6 +107,14 @@ void LightManager::modify_point_light(std::size_t index, const PointLight &pl) n
   this->check_size_and_index(index);
   this->_point_lights[index] = pl;
   this->_point_lights_modified = true;
+}
+
+void LightManager::clear_point_lights() noexcept {
+  if(this->_point_lights.empty()) return;
+  this->_point_lights.clear();
+  this->_point_lights_diff = 1;
+  this->_point_lights_modified = true;
+  this->update_buffers();
 }
 
 void LightManager::check_size_and_index(std::size_t index, const std::source_location &src) const {

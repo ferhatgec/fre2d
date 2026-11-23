@@ -5,43 +5,46 @@
 //
 #pragma once
 
-#include "vertex_array.hpp"
-#include "vertex_buffer.hpp"
+#include <optional>
 #include "element_buffer.hpp"
 #include "texture.hpp"
-#include <optional>
+#include "vertex_array.hpp"
+#include "vertex_buffer.hpp"
 
 namespace fre2d {
 namespace detail::mesh {
-// same as empty vao; Mesh will generate new VAO if given VertexArray is default_vertex_array;
-// or any VertexArray of ID 0.
-static const VertexArray default_vertex_array;
-} // namespace fre2d::detail::mesh
+// same as empty vao; Mesh will generate new VAO if given VertexArray is
+// default_vertex_array; or any VertexArray of ID 0.
+static VertexArray const default_vertex_array;
+} // namespace detail::mesh
 
 // pass vertices and their relative indices
 class Mesh {
-public:
-  explicit Mesh(const VertexArray& vao = detail::mesh::default_vertex_array) noexcept;
+ public:
+  explicit Mesh(
+    VertexArray const& vao = detail::mesh::default_vertex_array
+  ) noexcept;
   Mesh(
-    const std::vector<Vertex>& vertices,
-    const std::vector<GLuint>& indices,
-    const Texture& texture = Texture::get_default_texture(),
-    const VertexArray& vao = detail::mesh::default_vertex_array
+    std::vector<Vertex> const& vertices,
+    std::vector<GLuint> const& indices,
+    Texture const& texture = Texture::get_default_texture(),
+    VertexArray const& vao = detail::mesh::default_vertex_array
   ) noexcept;
 
-  [[nodiscard]] const VertexArray& get_vao() const noexcept;
-  [[nodiscard]] const VertexBuffer& get_vbo() const noexcept;
-  [[nodiscard]] const ElementBuffer& get_ebo() const noexcept;
-  [[nodiscard]] const std::optional<Texture>& get_texture() const noexcept;
+  [[nodiscard]] VertexArray const& get_vao() const noexcept;
+  [[nodiscard]] VertexBuffer const& get_vbo() const noexcept;
+  [[nodiscard]] ElementBuffer const& get_ebo() const noexcept;
+  [[nodiscard]] std::optional<Texture> const& get_texture() const noexcept;
 
   [[nodiscard]] std::optional<Texture>& get_texture_mutable() noexcept;
 
   void initialize(
-    const std::vector<Vertex>& vertices,
-    const std::vector<GLuint>& indices,
-    const Texture& texture = Texture::get_default_texture()
+    std::vector<Vertex> const& vertices,
+    std::vector<GLuint> const& indices,
+    Texture const& texture = Texture::get_default_texture()
   ) noexcept;
-private:
+
+ private:
   // unless it's explicitly generated, we do not generate new vao per mesh.
   // but copy it.
   VertexArray _vao;

@@ -3,17 +3,17 @@
 // Copyright (c) 2024-2025 Ferhat Geçdoğan All Rights Reserved.
 // Distributed under the terms of the MIT License.
 //
+#include <iostream>
 #include <polygon.hpp>
 #include <renderer.hpp>
-#include <iostream>
 
 namespace fre2d {
 Polygon::Polygon(
   GLsizei width,
   GLsizei height,
-  const std::vector<Vertex> &vertices,
-  const glm::vec2 &position,
-  const Texture &texture,
+  std::vector<Vertex> const& vertices,
+  glm::vec2 const& position,
+  Texture const& texture,
   GLfloat rotation_rads,
   bool flip_vertically,
   bool flip_horizontally
@@ -26,15 +26,16 @@ Polygon::Polygon(
     texture,
     rotation_rads,
     flip_vertically,
-    flip_horizontally);
+    flip_horizontally
+  );
 }
 
 Polygon::Polygon(
   GLsizei width,
   GLsizei height,
-  const std::vector<Vertex2> &vertices,
-  const glm::vec2 &position,
-  const Texture &texture,
+  std::vector<Vertex2> const& vertices,
+  glm::vec2 const& position,
+  Texture const& texture,
   GLfloat rotation_rads,
   bool flip_vertically,
   bool flip_horizontally
@@ -52,9 +53,9 @@ Polygon::Polygon(
 }
 
 Polygon::Polygon(
-  const std::vector<Vertex> &vertices,
-  const glm::vec2 &position,
-  const Texture &texture,
+  std::vector<Vertex> const& vertices,
+  glm::vec2 const& position,
+  Texture const& texture,
   GLfloat rotation_rads,
   bool flip_vertically,
   bool flip_horizontally
@@ -70,9 +71,9 @@ Polygon::Polygon(
 }
 
 Polygon::Polygon(
-  const std::vector<Vertex2> &vertices,
-  const glm::vec2 &position,
-  const Texture &texture,
+  std::vector<Vertex2> const& vertices,
+  glm::vec2 const& position,
+  Texture const& texture,
   GLfloat rotation_rads,
   bool flip_vertically,
   bool flip_horizontally
@@ -90,9 +91,9 @@ Polygon::Polygon(
 void Polygon::initialize_polygon(
   GLsizei width,
   GLsizei height,
-  const std::vector<Vertex> &vertices,
-  const glm::vec2 &position,
-  const Texture &texture,
+  std::vector<Vertex> const& vertices,
+  glm::vec2 const& position,
+  Texture const& texture,
   GLfloat rotation_rads,
   bool flip_vertically,
   bool flip_horizontally
@@ -111,14 +112,14 @@ void Polygon::initialize_polygon(
 void Polygon::initialize_polygon(
   GLsizei width,
   GLsizei height,
-  const std::vector<Vertex2> &vertices,
-  const glm::vec2 &position,
-  const Texture &texture,
+  std::vector<Vertex2> const& vertices,
+  glm::vec2 const& position,
+  Texture const& texture,
   GLfloat rotation_rads,
   bool flip_vertically,
   bool flip_horizontally
 ) noexcept {
-  const auto vertices3 = Polygon::_apply_tex_coords(vertices);
+  auto const vertices3 = Polygon::_apply_tex_coords(vertices);
   this->_count = vertices.size();
   this->_mesh.initialize(vertices3, {}, texture);
   this->initialize_drawable(
@@ -131,9 +132,9 @@ void Polygon::initialize_polygon(
 }
 
 void Polygon::initialize_polygon(
-  const std::vector<Vertex> &vertices,
-  const glm::vec2 &position,
-  const Texture &texture,
+  std::vector<Vertex> const& vertices,
+  glm::vec2 const& position,
+  Texture const& texture,
   GLfloat rotation_rads,
   bool flip_vertically,
   bool flip_horizontally
@@ -151,9 +152,9 @@ void Polygon::initialize_polygon(
 }
 
 void Polygon::initialize_polygon(
-  const std::vector<Vertex2> &vertices,
-  const glm::vec2 &position,
-  const Texture &texture,
+  std::vector<Vertex2> const& vertices,
+  glm::vec2 const& position,
+  Texture const& texture,
   GLfloat rotation_rads,
   bool flip_vertically,
   bool flip_horizontally
@@ -170,13 +171,17 @@ void Polygon::initialize_polygon(
   );
 }
 
-void Polygon::draw(const Shader &shader,
-                   const std::unique_ptr<Renderer> &rnd) noexcept {
+void Polygon::draw(
+  Shader const& shader, std::unique_ptr<Renderer> const& rnd
+) noexcept {
   this->draw(shader, rnd->get_camera(), rnd->get_light_manager());
 }
 
-void Polygon::draw(const Shader &shader, const std::unique_ptr<Camera> &cam,
-                   const std::unique_ptr<LightManager> &lm) noexcept {
+void Polygon::draw(
+  Shader const& shader,
+  std::unique_ptr<Camera> const& cam,
+  std::unique_ptr<LightManager> const& lm
+) noexcept {
   this->before_draw(shader, cam, lm);
   shader.use();
   this->_mesh.get_vao().bind();
@@ -184,23 +189,20 @@ void Polygon::draw(const Shader &shader, const std::unique_ptr<Camera> &cam,
   glDrawArrays(GL_TRIANGLE_FAN, 0, this->_count);
 }
 
-[[nodiscard]] std::vector<Vertex>
-Polygon::_apply_tex_coords(const std::vector<Vertex2> &vertices) noexcept {
+[[nodiscard]] std::vector<Vertex> Polygon::_apply_tex_coords(
+  std::vector<Vertex2> const& vertices
+) noexcept {
   std::vector<Vertex> vertices3;
-  const auto [
-    min_x,
-    min_y,
-    max_x,
-    max_y
-  ] = Polygon::_get_aabb(vertices);
-  const auto distance_x = max_x - min_x;
-  const auto distance_y = max_y - min_y;
+  auto const [min_x, min_y, max_x, max_y] = Polygon::_get_aabb(vertices);
+  auto const distance_x = max_x - min_x;
+  auto const distance_y = max_y - min_y;
   // convert Vertex2 to Vertex3 by applying texture coordinates to it.
-  for(const auto& vert: vertices) {
-    const auto& pos = vert.get_position();
-    vertices3.emplace_back(vert, glm::vec2 {
-      (pos.x - min_x) / distance_x, (pos.y - min_y) / distance_y
-    });
+  for(auto const& vert : vertices) {
+    auto const& pos = vert.get_position();
+    vertices3.emplace_back(
+      vert,
+      glm::vec2{(pos.x - min_x) / distance_x, (pos.y - min_y) / distance_y}
+    );
   }
   return vertices3;
 }
@@ -210,22 +212,28 @@ Polygon::_apply_tex_coords(const std::vector<Vertex2> &vertices) noexcept {
 // for concave polygons, there is more complex algorithm out there;
 // but we might use triangulation to convert them to small triangles;
 // but it seems a bit overkill.
-[[nodiscard]] std::tuple<GLfloat, GLfloat, GLfloat, GLfloat>
-Polygon::_get_aabb(const std::vector<Vertex2>& vertices) noexcept {
-  // since it's convex polygon, we could just take minimums and maximums directly.
+[[nodiscard]] std::tuple<GLfloat, GLfloat, GLfloat, GLfloat> Polygon::_get_aabb(
+  std::vector<Vertex2> const& vertices
+) noexcept {
+  // since it's convex polygon, we could just take minimums and maximums
+  // directly.
   if(vertices.empty()) {
-    return { 0.f, 0.f, 0.f, 0.f };
+    return {0.f, 0.f, 0.f, 0.f};
   }
-  const auto& first_pos = vertices[0].get_position();
+  auto const& first_pos = vertices[0].get_position();
   GLfloat min_x = first_pos.x, min_y = first_pos.y;
   GLfloat max_x = first_pos.x, max_y = first_pos.y;
-  for(const auto& vert: vertices) {
-    const auto& pos = vert.get_position();
-    if(pos.x < min_x) min_x = pos.x;
-    if(pos.y < min_y) min_y = pos.y;
-    if(pos.x > max_x) max_x = pos.x;
-    if(pos.y > max_y) max_y = pos.y;
+  for(auto const& vert : vertices) {
+    auto const& pos = vert.get_position();
+    if(pos.x < min_x)
+      min_x = pos.x;
+    if(pos.y < min_y)
+      min_y = pos.y;
+    if(pos.x > max_x)
+      max_x = pos.x;
+    if(pos.y > max_y)
+      max_y = pos.y;
   }
-  return { min_x, min_y, max_x, max_y };
+  return {min_x, min_y, max_x, max_y};
 }
 } // namespace fre2d

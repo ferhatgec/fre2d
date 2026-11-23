@@ -1,7 +1,6 @@
-// MIT License
-//
-// Copyright (c) 2024 Ferhat Geçdoğan All Rights Reserved.
-// Distributed under the terms of the MIT License.
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2024-2026 Ferhat Geçdoğan.
+// This file is part of fre2d.
 //
 #include <element_buffer.hpp>
 #include <error.hpp>
@@ -30,7 +29,9 @@ void ElementBuffer::unbind() const noexcept {
 }
 
 void ElementBuffer::initialize(const std::vector<GLuint> &indices) noexcept {
-  glGenBuffers(1, &this->_ebo_id);
+  if(this->_ebo_id == 0) {
+    glGenBuffers(1, &this->_ebo_id);
+  }
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, this->_ebo_id);
   glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(GLuint), indices.data(), GL_STATIC_DRAW);
   this->_indices_count = static_cast<GLsizei>(indices.size());

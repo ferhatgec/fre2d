@@ -1,45 +1,39 @@
-// MIT License
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2024-2026 Ferhat Geçdoğan.
+// This file is part of fre2d.
 //
-// Copyright (c) 2024-2025 Ferhat Geçdoğan All Rights Reserved.
-// Distributed under the terms of the MIT License.
-//
-#include <glm/gtc/matrix_transform.hpp>
-#include <drawable.hpp>
-#include <renderbuffer.hpp>
-#include <helper_funcs.hpp>
 #include <camera.hpp>
+#include <drawable.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <helper_funcs.hpp>
+#include <renderbuffer.hpp>
 #include <renderer.hpp>
 
 namespace fre2d {
 Drawable::Drawable() noexcept
-  : _position{detail::drawable::default_position},
-    _scale{detail::drawable::default_scale},
-    _rotation_rads{detail::drawable::default_rotation_radians},
-    _model_matrix_update_required{true},
-    _ignore_zoom{detail::drawable::default_ignore_zoom},
-    _flip_vertically{detail::drawable::default_flip_vertically},
-    _flip_horizontally{detail::drawable::default_flip_horizontally},
-    _relative_pos{0.f, 0.f} {
-}
+    : _position{detail::drawable::default_position},
+      _scale{detail::drawable::default_scale},
+      _rotation_rads{detail::drawable::default_rotation_radians},
+      _model_matrix_update_required{true},
+      _ignore_zoom{detail::drawable::default_ignore_zoom},
+      _flip_vertically{detail::drawable::default_flip_vertically},
+      _flip_horizontally{detail::drawable::default_flip_horizontally},
+      _relative_pos{0.f, 0.f} {}
 
 Drawable::Drawable(
-  const glm::vec3& scale,
-  const glm::vec2& position,
+  glm::vec3 const& scale,
+  glm::vec2 const& position,
   GLfloat rotation_rads,
   bool flip_vertically,
   bool flip_horizontally
 ) noexcept
-  : _relative_pos{0.f, 0.f} {
+    : _relative_pos{0.f, 0.f} {
   this->initialize_drawable(
-    scale,
-    position,
-    rotation_rads,
-    flip_vertically,
-    flip_horizontally
+    scale, position, rotation_rads, flip_vertically, flip_horizontally
   );
 }
 
-void Drawable::set_position(const glm::vec2& position) noexcept {
+void Drawable::set_position(glm::vec2 const& position) noexcept {
   if(detail::nearly_equals(this->_position, position)) {
     return;
   }
@@ -55,8 +49,8 @@ void Drawable::set_rotation(GLfloat rotation_rads) noexcept {
   this->_model_matrix_update_required = true;
 }
 
-void Drawable::set_scale(const glm::vec3& scale) noexcept {
-  if (detail::nearly_equals(detail::drawable::default_scale, scale)) {
+void Drawable::set_scale(glm::vec3 const& scale) noexcept {
+  if(detail::nearly_equals(this->_scale, scale)) {
     return;
   }
   this->_scale = scale;
@@ -75,20 +69,20 @@ void Drawable::set_affected_by_light(bool affected_by_light) noexcept {
   this->_affected_by_light = affected_by_light;
 }
 
-[[nodiscard]] const glm::vec2& Drawable::get_position() const noexcept {
+[[nodiscard]] glm::vec2 const& Drawable::get_position() const noexcept {
   return this->_position;
 }
 
-[[nodiscard]] const glm::vec3& Drawable::get_scale() const noexcept {
+[[nodiscard]] glm::vec3 const& Drawable::get_scale() const noexcept {
   return this->_scale;
 }
 
-[[nodiscard]] const GLfloat& Drawable::get_rotation() const noexcept {
+[[nodiscard]] GLfloat const& Drawable::get_rotation() const noexcept {
   return this->_rotation_rads;
 }
 
 // TODO: mesh might be uninitialized. so we need to check.
-[[nodiscard]] const Mesh& Drawable::get_mesh() const noexcept {
+[[nodiscard]] Mesh const& Drawable::get_mesh() const noexcept {
   return this->_mesh;
 }
 
@@ -108,25 +102,27 @@ void Drawable::set_affected_by_light(bool affected_by_light) noexcept {
   return this->_mesh;
 }
 
-[[nodiscard]] const bool& Drawable::get_flip_vertically() const noexcept {
+[[nodiscard]] bool const& Drawable::get_flip_vertically() const noexcept {
   return this->_flip_vertically;
 }
 
-[[nodiscard]] const bool& Drawable::get_flip_horizontally() const noexcept {
+[[nodiscard]] bool const& Drawable::get_flip_horizontally() const noexcept {
   return this->_flip_horizontally;
 }
 
-[[nodiscard]] const glm::mat4 &Drawable::get_model_matrix() noexcept {
-  if (this->is_matrix_update_required()) {
+[[nodiscard]] glm::mat4 const& Drawable::get_model_matrix() noexcept {
+  if(this->is_matrix_update_required()) {
     // actually it's for Label so we may separate it later.
-    const glm::vec2 real_pos = this->_position + this->_relative_pos;
-    this->_model =
-        glm::translate(glm::mat4(1.f), glm::vec3(real_pos - glm::vec2{this->_relative_pos.x, 0.f}, 0.f));
-    this->_model = glm::rotate(this->_model, this->_rotation_rads,
-                               detail::camera::rotation_axis);
+    glm::vec2 const real_pos = this->_position + this->_relative_pos;
+    this->_model = glm::translate(
+      glm::mat4(1.f),
+      glm::vec3(real_pos - glm::vec2{this->_relative_pos.x, 0.f}, 0.f)
+    );
+    this->_model = glm::rotate(
+      this->_model, this->_rotation_rads, detail::camera::rotation_axis
+    );
     if(!detail::nearly_equals(this->_relative_pos, {0.f, 0.f})) {
-      this->_model =
-          glm::translate(this->_model, glm::vec3(-real_pos, 0.f));
+      this->_model = glm::translate(this->_model, glm::vec3(-real_pos, 0.f));
     }
     this->_model = glm::scale(this->_model, this->_scale);
     this->_model_matrix_update_required = false;
@@ -134,28 +130,26 @@ void Drawable::set_affected_by_light(bool affected_by_light) noexcept {
   return this->_model;
 }
 
-[[nodiscard]] const bool& Drawable::get_affected_by_light() const noexcept {
+[[nodiscard]] bool const& Drawable::get_affected_by_light() const noexcept {
   return this->_affected_by_light;
 }
 
-[[nodiscard]] glm::mat4
-Drawable::get_model_matrix_custom(const glm::vec3 &scale,
-                                  const glm::vec2 &position,
-                                  GLfloat rotation_rads) noexcept {
-  glm::mat4
-  model = glm::translate(glm::mat4(1.f), glm::vec3(position, 0.f));
+[[nodiscard]] glm::mat4 Drawable::get_model_matrix_custom(
+  glm::vec3 const& scale, glm::vec2 const& position, GLfloat rotation_rads
+) noexcept {
+  glm::mat4 model = glm::translate(glm::mat4(1.f), glm::vec3(position, 0.f));
   model = glm::rotate(model, rotation_rads, detail::camera::rotation_axis);
   model = glm::scale(model, scale);
   return model;
 }
 
-[[nodiscard]] const bool& Drawable::is_matrix_update_required() const noexcept {
+[[nodiscard]] bool const& Drawable::is_matrix_update_required() const noexcept {
   return this->_model_matrix_update_required;
 }
 
 void Drawable::initialize_drawable(
-  const glm::vec3& scale,
-  const glm::vec2& position,
+  glm::vec3 const& scale,
+  glm::vec2 const& position,
   GLfloat rotation_rads,
   bool flip_vertically,
   bool flip_horizontally
@@ -177,37 +171,52 @@ void Drawable::set_ignore_zoom(bool ignore_zoom) noexcept {
 }
 
 // sets shader uniforms
-void Drawable::before_draw(const Shader& shader,
-                           const std::unique_ptr<Renderer>& rnd) noexcept {
+void Drawable::before_draw(
+  Shader const& shader, std::unique_ptr<Renderer> const& rnd
+) noexcept {
   this->before_draw(shader, rnd->get_camera(), rnd->get_light_manager());
 }
 
-void Drawable::before_draw_custom(const Shader& shader, const std::unique_ptr<Renderer>& rnd) noexcept {}
+void Drawable::before_draw_custom(
+  Shader const& shader, std::unique_ptr<Renderer> const& rnd
+) noexcept {}
 
-void Drawable::before_draw(const Shader &shader,
-                           const std::unique_ptr<Camera> &cam,
-                           const std::unique_ptr<LightManager> &lm) noexcept {
+void Drawable::before_draw(
+  Shader const& shader,
+  std::unique_ptr<Camera> const& cam,
+  std::unique_ptr<LightManager> const& lm
+) noexcept {
   this->get_mesh().get_vao().bind();
   shader.use();
-  shader.set_float_mat4x4("Model", this->get_model_matrix());
-  shader.set_float_mat4x4(
-    "View",
-    this->get_ignore_zoom() ?
-    cam->get_view_matrix_no_zoom() :
-    cam->get_view_matrix()
-  );
+  glm::mat4 model = this->get_model_matrix();
+  if(this->get_ignore_zoom()) {
+    GLfloat const z = cam->get_zoom_factor();
+    if(z > std::numeric_limits<GLfloat>::epsilon()) {
+      glm::vec3 const anchor{
+        this->_position.x, this->_position.y + this->_relative_pos.y, 0.f};
+      GLfloat const inv_z = 1.f / z;
+      model = glm::translate(glm::mat4(1.f), anchor) *
+              glm::scale(glm::mat4(1.f), glm::vec3(inv_z, inv_z, 1.f)) *
+              glm::translate(glm::mat4(1.f), -anchor) * model;
+    }
+  }
+  shader.set_float_mat4x4("Model", model);
+  shader.set_float_mat4x4("View", cam->get_view_matrix());
   shader.set_float_mat4x4("Projection", cam->get_projection_matrix());
   shader.set_bool("UseTexture", this->get_mesh().get_texture().has_value());
   shader.set_bool("FlipVertically", this->_flip_vertically);
   shader.set_bool("FlipHorizontally", this->_flip_horizontally);
   shader.set_bool("AffectedByLight", this->_affected_by_light);
+  shader.set_float_vec4("TintColor", this->_tint_color);
   this->before_draw_custom(shader, cam, lm);
-  lm->get_point_lights_ssbo().bind();
+  lm->bind();
   lm->update_buffers();
-  shader.set_float_vec4("global_ambient_light.color", lm->get_ambient_light().get_color());
+  shader.set_float_vec4(
+    "global_ambient_light.color", lm->get_ambient_light().get_color()
+  );
   shader.set_int("TextureSampler", 0);
   // no texture given
-  if (!this->get_mesh().get_texture().has_value()) {
+  if(!this->get_mesh().get_texture().has_value()) {
     Texture::get_default_texture().bind(0);
   } else {
     this->get_mesh().get_texture()->bind(0);
@@ -216,8 +225,8 @@ void Drawable::before_draw(const Shader &shader,
 }
 
 void Drawable::before_draw_custom(
-    const Shader &shader,
-    const std::unique_ptr<Camera> &cam,
-    const std::unique_ptr<LightManager> &lm
+  Shader const& shader,
+  std::unique_ptr<Camera> const& cam,
+  std::unique_ptr<LightManager> const& lm
 ) noexcept {}
 } // namespace fre2d

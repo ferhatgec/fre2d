@@ -1,13 +1,13 @@
-// MIT License
-//
-// Copyright (c) 2024 Ferhat Geçdoğan All Rights Reserved.
-// Distributed under the terms of the MIT License.
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2024-2026 Ferhat Geçdoğan.
+// This file is part of fre2d.
 //
 #include <font_manager.hpp>
 #include <iostream>
 
 namespace fre2d {
 FreeType_Library* FontManager::ft = nullptr;
+std::size_t FontManager::_ref_count = 0;
 
 FontManager::FontManager(bool initialize_now) noexcept {
   if(initialize_now) {
@@ -15,23 +15,60 @@ FontManager::FontManager(bool initialize_now) noexcept {
   }
 }
 
+FontManager::FontManager(FontManager const& other) noexcept {
+  if(other._owns_ref) {
+    ++FontManager::_ref_count;
+    this->_owns_ref = true;
+  }
+}
+
+FontManager& FontManager::operator=(FontManager const& other) noexcept {
+  if(this == &other) {
+    return *this;
+  }
+  if(other._owns_ref && !this->_owns_ref) {
+    ++FontManager::_ref_count;
+    this->_owns_ref = true;
+  } else if(!other._owns_ref && this->_owns_ref) {
+    if(FontManager::_ref_count > 0) {
+      --FontManager::_ref_count;
+    }
+    this->_owns_ref = false;
+    if(FontManager::_ref_count == 0 && FontManager::ft) {
+      FT_Done_FreeType(FontManager::ft);
+      FontManager::ft = nullptr;
+    }
+  }
+  return *this;
+}
+
 FontManager::~FontManager() noexcept {
-  if(FontManager::ft) {
-    FT_Done_FreeType(FontManager::ft);
+  if(this->_owns_ref) {
+    this->_owns_ref = false;
+    if(FontManager::_ref_count > 0) {
+      --FontManager::_ref_count;
+    }
+    if(FontManager::_ref_count == 0 && FontManager::ft) {
+      FT_Done_FreeType(FontManager::ft);
+      FontManager::ft = nullptr;
+    }
   }
 }
 
 void FontManager::initialize() const noexcept {
-  if (FontManager::ft) {
-    // TODO: implement simple logging function for this
-    std::cout << "info: FontManager::initialize(): already initialized.\n";
+  if(this->_owns_ref && FontManager::ft) {
     return;
   }
-  if(FT_Init_FreeType(&FontManager::ft) != 0) {
-    std::cout
+  if(!FontManager::ft) {
+    if(FT_Init_FreeType(&FontManager::ft) != 0) {
+      std::cout
         << "error: FontManager::initialize(): cannot initialize FreeType!\n";
-    FontManager::ft = nullptr;
+      FontManager::ft = nullptr;
+      return;
+    }
   }
+  ++FontManager::_ref_count;
+  this->_owns_ref = true;
 }
 
 [[nodiscard]] bool FontManager::is_initialized() noexcept {

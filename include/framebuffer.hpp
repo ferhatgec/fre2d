@@ -1,35 +1,33 @@
-// MIT License
-//
-// Copyright (c) 2024-2025 Ferhat Geçdoğan All Rights Reserved.
-// Distributed under the terms of the MIT License.
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2024-2026 Ferhat Geçdoğan.
+// This file is part of fre2d.
 //
 #pragma once
 
+#include <concepts>
+#include "gl_header.hpp"
 #include "renderbuffer.hpp"
 #include "shader.hpp"
 #include "texture.hpp"
 #include "vertex_array.hpp"
 #include "vertex_buffer.hpp"
-#include <glad/glad.h>
-#include <concepts>
 
 namespace fre2d {
 namespace detail::framebuffer {
 static constexpr auto default_vertex =
-fre2d_default_glsl_version
-fre2d_default_buffer_layouts
-R"(
+  fre2d_default_glsl_version fre2d_default_buffer_layouts
+  R"(
 out vec2 TexCoords;
 out vec4 Color;
 void main() {
-  gl_Position = vec4(attr_Position, 0.f, 1.f);
+  gl_Position = vec4(attr_Position, 0.0, 1.0);
   TexCoords = attr_TexCoords;
   Color = attr_Color;
 }
 )";
 
-static constexpr auto default_fragment =
-R"(#version 450 core
+static constexpr auto default_fragment = fre2d_default_glsl_version
+  R"(
 in vec2 TexCoords;
 in vec4 Color;
 out vec4 FragColor;
@@ -38,19 +36,18 @@ void main() {
   FragColor = texture(ScreenTexture, TexCoords) * Color;
 })";
 
-static constexpr std::array<Vertex, 6> framebuffer_vertices {
+static constexpr std::array<Vertex, 6> framebuffer_vertices{
   Vertex{{-1.0f, 1.0f}, detail::vertex::default_color, {0.f, 1.f}},
   Vertex{{-1.0f, -1.0f}, detail::vertex::default_color, {0.f, 0.f}},
   Vertex{{1.0f, -1.0f}, detail::vertex::default_color, {1.f, 0.f}},
   Vertex{{-1.0f, 1.0f}, detail::vertex::default_color, {0.f, 1.f}},
   Vertex{{1.0f, -1.0f}, detail::vertex::default_color, {1.f, 0.f}},
-  Vertex{{1.0f, 1.0f}, detail::vertex::default_color, {1.f, 1.f}}
-};
-} // namespace fre2d::detail::framebuffer
+  Vertex{{1.0f, 1.0f}, detail::vertex::default_color, {1.f, 1.f}}};
+} // namespace detail::framebuffer
 
 struct AdditionalTexturesInfo {
   GLint sampler_id;
-  const char* name;
+  char const* name;
   Texture texture;
 };
 
@@ -58,27 +55,28 @@ using AdditionalTextures = std::vector<AdditionalTexturesInfo>;
 
 // TODO: support multisampling for antialiasing.
 class Framebuffer {
-public:
+ public:
   Framebuffer(); // then use initialize().
   explicit Framebuffer(
     GLsizei width,
     GLsizei height,
     bool use_default = false,
-    const char* default_vertex_shader = detail::framebuffer::default_vertex,
-    const char* default_fragment_shader = detail::framebuffer::default_fragment
+    char const* default_vertex_shader = detail::framebuffer::default_vertex,
+    char const* default_fragment_shader = detail::framebuffer::default_fragment
   ) noexcept;
   ~Framebuffer() noexcept;
 
-  // binds current framebuffer (can be default framebuffer) and resize with current size.
+  // binds current framebuffer (can be default framebuffer) and resize with
+  // current size.
   void bind() noexcept;
 
   void initialize(
     GLsizei width,
     GLsizei height,
     bool use_default = false,
-    const char* default_vertex_shader = detail::framebuffer::default_vertex,
-    const char* default_fragment_shader = detail::framebuffer::default_fragment,
-    const AdditionalTextures& additional_textures = {}
+    char const* default_vertex_shader = detail::framebuffer::default_vertex,
+    char const* default_fragment_shader = detail::framebuffer::default_fragment,
+    AdditionalTextures const& additional_textures = {}
   ) noexcept;
 
   // unbinds current framebuffer to default one.
@@ -89,36 +87,48 @@ public:
   // default framebuffer will just set counter to 0.
   void render_texture() noexcept;
 
-  void resize(GLsizei width, GLsizei height) noexcept; // use this everytime to resize your framebuffer
-                                                       // (including default framebuffer. resize() will call glViewport directly)
+  void resize(
+    GLsizei width, GLsizei height
+  ) noexcept; // use this everytime to resize your framebuffer
+              // (including default framebuffer. resize() will call glViewport
+              // directly)
 
-  [[nodiscard]] const GLuint& get_fbo_id() const noexcept;
+  [[nodiscard]] GLuint const& get_fbo_id() const noexcept;
   [[nodiscard]] bool is_complete() const noexcept;
 
-  [[nodiscard]] const GLsizei& get_width() const noexcept;
-  [[nodiscard]] const GLsizei& get_height() const noexcept;
+  [[nodiscard]] GLsizei const& get_width() const noexcept;
+  [[nodiscard]] GLsizei const& get_height() const noexcept;
 
-  [[nodiscard]] const Texture& get_color_buffer() const noexcept;
-  [[nodiscard]] const Renderbuffer& get_depth_and_stencil_renderbuffer() const noexcept;
+  [[nodiscard]] Texture const& get_color_buffer() const noexcept;
+  [[nodiscard]] Renderbuffer const&
+  get_depth_and_stencil_renderbuffer() const noexcept;
 
-  [[nodiscard]] const VertexArray& get_framebuffer_vao() const noexcept;
-  [[nodiscard]] const VertexBuffer& get_framebuffer_vbo() const noexcept;
-  [[nodiscard]] const Shader& get_framebuffer_shader() const noexcept;
+  [[nodiscard]] VertexArray const& get_framebuffer_vao() const noexcept;
+  [[nodiscard]] VertexBuffer const& get_framebuffer_vbo() const noexcept;
+  [[nodiscard]] Shader const& get_framebuffer_shader() const noexcept;
 
-  void set_additional_textures(const AdditionalTextures& additional_textures) noexcept;
-  [[nodiscard]] const AdditionalTextures& get_additional_textures() const noexcept;
+  void set_additional_textures(
+    AdditionalTextures const& additional_textures
+  ) noexcept;
+  [[nodiscard]] AdditionalTextures const&
+  get_additional_textures() const noexcept;
 
-  template<typename Callable, typename... Args>
-  requires std::invocable<Callable, Args...>
+  template <typename Callable, typename... Args>
+    requires std::invocable<Callable, Args...>
   void call(Callable&& fn, Args&&... args) noexcept {
     this->bind();
     fn(std::forward<Args>(args)...);
     this->unbind();
   }
 
-  void clear_color(GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha) noexcept;
-  static void clear_color_force(GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha) noexcept;
-private:
+  void clear_color(
+    GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha
+  ) noexcept;
+  static void clear_color_force(
+    GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha
+  ) noexcept;
+
+ private:
   Texture _color_buffer;
   Renderbuffer _depth_and_stencil_rb;
   Shader _shader;

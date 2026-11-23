@@ -1,20 +1,23 @@
 # fre2d (fresh renderer enhanced 2d)
-## OpenGL simple 2D renderer
 
-## features:
+## Simple OpenGL 2D renderer
+
+### **Used as a graphics back-end for [freshEngine](https://github.com/ferhatgec/fresh)**
+
+## Features:
+
 * Font rendering via FreeType
 * Custom framebuffer support
 * Built-in orthographic camera.
-* Uses DSA and non-DSA APIs using OpenGL 4.5... That's it.
+* WebAssembly support.
+* 2D point and ambient single-pass forward lighting.
 
-## TODO (high priority-):
-* Batching support.
-* Filled primitives.
+## TODO (high priority):
+* Batching.
 * Optimizations.
 * More DSA; eliminate unnecessary binds.
-* 2D point light source.
-* More back-end support (Direct3D, Vulkan etc).
+* More back-end support (Vulkan, etc).
 
 ![example](https://github.com/user-attachments/assets/ef4a576b-62b3-44d1-85f7-bcc107507bd0)
 
-### fre2d licensed under the terms of MIT License.
+### fre2d licensed under the terms of the MIT License.

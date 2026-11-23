@@ -1,20 +1,22 @@
-// MIT License
-//
-// Copyright (c) 2025 Ferhat Geçdoğan All Rights Reserved.
-// Distributed under the terms of the MIT License.
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2025-2026 Ferhat Geçdoğan.
+// This file is part of fre2d.
 //
 #pragma once
 
-#include <glad/glad.h>
+#include "gl_header.hpp"
 #include <vector>
 
 namespace fre2d {
+/// OpenGL 4.5 Shader Storage Buffer Object (SSBO).
 class SSBO {
-public:
+ public:
   SSBO() noexcept;
 
   template<typename T>
-  explicit SSBO(GLint binding, const std::vector<T>& buffer) noexcept;
+  explicit SSBO(GLint binding, const std::vector<T>& buffer) noexcept : _ssbo_id{0}, _binding_id{0} {
+    this->initialize(binding, buffer);
+  }
 
   ~SSBO() noexcept;
 
@@ -26,8 +28,23 @@ public:
   void empty_initialize(GLint binding) noexcept;
 
   template<typename T>
-  void initialize(GLint binding, const std::vector<T>& buffer) noexcept;
-private:
+  void initialize(GLint binding, const std::vector<T>& buffer) noexcept {
+#if !defined(__EMSCRIPTEN__) && !defined(FRE2D_EMSCRIPTEN)
+    if(this->_ssbo_id == 0) {
+      glGenBuffers(1, &this->_ssbo_id);
+    }
+    this->bind();
+    glBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(T) * buffer.size(), buffer.data(), GL_DYNAMIC_DRAW);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, binding, this->get_ssbo_id());
+    this->_binding_id = binding;
+    this->unbind();
+#else
+    (void)binding;
+    (void)buffer;
+#endif
+  }
+
+ private:
   GLuint _ssbo_id;
   GLint _binding_id;
 };

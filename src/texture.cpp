@@ -1,7 +1,6 @@
-// MIT License
-//
-// Copyright (c) 2024-2025 Ferhat Geçdoğan All Rights Reserved.
-// Distributed under the terms of the MIT License.
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2024-2026 Ferhat Geçdoğan.
+// This file is part of fre2d.
 //
 #include <texture.hpp>
 #include <framebuffer.hpp>
@@ -111,20 +110,62 @@ void Texture::load_from_data(const unsigned char *image_data, GLsizei width, GLs
   // otherwise, use 3 for GL_RGB; 4 for GL_RGBA; but _internal_format is always
   // GL_RGBA.
   switch(channels) {
-  case FormatRed: { this->_format = this->_internal_format = GL_RED; break; }
+  case FormatRed: {
+    this->_format = GL_RED;
+    this->_internal_format = GL_R8;
+    break;
+  }
+#if !defined(__EMSCRIPTEN__) && !defined(FRE2D_EMSCRIPTEN)
   case FormatGreen: { this->_format = this->_internal_format = GL_GREEN; break; }
   case FormatBlue: { this->_format = this->_internal_format = GL_BLUE; break; }
-  default: { this->_format = channels == 4 ? GL_RGBA : GL_RGB; break; }
+#else
+  case FormatGreen:
+  case FormatBlue: {
+    this->_format = GL_RED;
+    this->_internal_format = GL_R8;
+    break;
+  }
+#endif
+  default: {
+    if(channels == 4) {
+      this->_format = GL_RGBA;
+      this->_internal_format = GL_RGBA8;
+    } else if(channels == 3) {
+      this->_format = GL_RGB;
+      this->_internal_format = GL_RGB8;
+    } else if(channels == 2) {
+      this->_format = GL_RG;
+      this->_internal_format = GL_RG8;
+    } else {
+      this->_format = GL_RED;
+      this->_internal_format = GL_R8;
+    }
+    break;
+  }
   }
   glActiveTexture(GL_TEXTURE0);
   glGenTextures(1, &*this->_texture_id);
   glBindTexture(GL_TEXTURE_2D, *this->_texture_id);
-  // special case for FormatRed, FormatGreen and FormatBlue, mostly
-  // used for Font class.
+  glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+#if defined(__EMSCRIPTEN__) || defined(FRE2D_EMSCRIPTEN)
+  glTexImage2D(
+    GL_TEXTURE_2D,
+    0,
+    this->_internal_format,
+    width,
+    height,
+    0,
+    this->_format,
+    GL_UNSIGNED_BYTE,
+    image_data
+  );
+  if (use_mipmap && width > 1 && height > 1) {
+    glGenerateMipmap(GL_TEXTURE_2D);
+  }
+#else
   if(this->_format == GL_RED ||
      this->_format == GL_GREEN ||
      this->_format == GL_BLUE) {
-    // mutable; unlike glTextureStorage2D.
     glTexImage2D(
       GL_TEXTURE_2D,
       0,
@@ -137,7 +178,6 @@ void Texture::load_from_data(const unsigned char *image_data, GLsizei width, GLs
       image_data
     );
   } else {
-    // generate immutable storage for general purpose.
     glTextureStorage2D(
       this->get_texture_id(),
       1,
@@ -145,35 +185,30 @@ void Texture::load_from_data(const unsigned char *image_data, GLsizei width, GLs
       width,
       height
     );
-    // since we are dealing with C API,
-    // passing NULL is probably more comprehensible than nullptr.
-    // file_path = nullptr -> _framebuffer_load(); if you want to pass raw pixels;
-    // it's not available yet but not hard to implement too. (would be great and
-    // easy TODO) then we can call it with parameters image_data, internal_format,
-    // width, height, format etc.
-    glTextureSubImage2D(
-      this->get_texture_id(),
-      0,
-      0,
-      0,
-      width,
-      height,
-      this->_format,
-      GL_UNSIGNED_BYTE,
-      image_data ? image_data : NULL
-    );
-
-    // 1x1 is special case since we use it as default sampler2D;
-    // also, 1x1s has nothing to do with mipmaps right?
+    if (image_data != nullptr) {
+      glTextureSubImage2D(
+        this->get_texture_id(),
+        0,
+        0,
+        0,
+        width,
+        height,
+        this->_format,
+        GL_UNSIGNED_BYTE,
+        image_data
+      );
+    }
     if (use_mipmap && width != 1 && height != 1) {
       glGenerateTextureMipmap(this->get_texture_id());
     }
   }
+#endif
   this->set_parameters(use_nearest, use_mipmap, texture_wrap);
 }
 void Texture::load_nothing(GLsizei width, GLsizei height, bool use_nearest, bool use_mipmap,
                            const WrapOptions& texture_wrap, int channels) noexcept {
   this->_format = channels == 4 ? GL_RGBA : GL_RGB;
+  this->_internal_format = channels == 4 ? GL_RGBA8 : GL_RGB8;
   glGenTextures(1, &*this->_texture_id);
   glBindTexture(GL_TEXTURE_2D, *this->_texture_id);
   glTexImage2D(GL_TEXTURE_2D, 0, this->_internal_format, width, height, 0, this->_format, GL_UNSIGNED_BYTE, NULL);
@@ -181,6 +216,18 @@ void Texture::load_nothing(GLsizei width, GLsizei height, bool use_nearest, bool
 }
 
 void Texture::set_parameters(bool use_nearest, bool use_mipmap, const WrapOptions& texture_wrap) noexcept {
+#if defined(__EMSCRIPTEN__) || defined(FRE2D_EMSCRIPTEN)
+  glBindTexture(GL_TEXTURE_2D, this->get_texture_id());
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, texture_wrap.wrap_x_opt);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, texture_wrap.wrap_y_opt);
+  if(use_nearest) {
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, use_mipmap ? GL_NEAREST_MIPMAP_NEAREST : GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  } else {
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, use_mipmap ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+  }
+#else
   glTextureParameteri(this->get_texture_id(), GL_TEXTURE_WRAP_S, texture_wrap.wrap_x_opt);
   glTextureParameteri(this->get_texture_id(), GL_TEXTURE_WRAP_T, texture_wrap.wrap_y_opt);
   if(use_nearest) {
@@ -194,10 +241,9 @@ void Texture::set_parameters(bool use_nearest, bool use_mipmap, const WrapOption
     glTextureParameteri(this->get_texture_id(), GL_TEXTURE_MAG_FILTER,
                         GL_LINEAR);
   }
+#endif
 }
 
-// generates 1x1 transparent texture that used as default uniform texture to
-// prevent UB.
 [[nodiscard]] const Texture& Texture::get_default_texture() noexcept {
   static Texture default_texture;
   if(default_texture.get_texture_id() == 0) {
@@ -207,8 +253,12 @@ void Texture::set_parameters(bool use_nearest, bool use_mipmap, const WrapOption
 }
 
 void Texture::bind(GLuint texture_unit) const noexcept {
-  // TODO: check for maximum texture units
+#if defined(__EMSCRIPTEN__) || defined(FRE2D_EMSCRIPTEN)
+  glActiveTexture(GL_TEXTURE0 + texture_unit);
+  glBindTexture(GL_TEXTURE_2D, this->get_texture_id());
+#else
   glBindTextureUnit(texture_unit, this->get_texture_id());
+#endif
 }
 
 void Texture::unbind() const noexcept {

@@ -11,17 +11,17 @@
 #include "light_manager.hpp"
 
 // fresh renderer enhanced 2d
-// (OpenGL based renderer for freshengine but can be used for other things as well)
-// (that's why this is in separate repo)
+// (OpenGL based renderer for freshengine but can be used for other things as
+// well) (that's why this is in separate repo)
 namespace fre2d {
 namespace detail::renderer {
-static constexpr GLsizei default_width { 800 };
-static constexpr GLsizei default_height { 600 };
-static constexpr auto default_tests { GL_DEPTH_TEST | GL_STENCIL_TEST };
-} // namespace fre2d::detail::renderer
+static constexpr GLsizei default_width{800};
+static constexpr GLsizei default_height{600};
+static constexpr auto default_tests{GL_DEPTH_TEST | GL_STENCIL_TEST};
+} // namespace detail::renderer
 
 class Renderer {
-public:
+ public:
   Renderer() noexcept;
   Renderer(GLsizei width, GLsizei height) noexcept;
   ~Renderer() = default;
@@ -33,15 +33,18 @@ public:
   // update camera and framebuffer size
   void resize(GLsizei width, GLsizei height) noexcept;
 
-  [[nodiscard]] const std::unique_ptr<Framebuffer>& get_framebuffer() const noexcept;
-  [[nodiscard]] const std::unique_ptr<Camera>& get_camera() const noexcept;
-  [[nodiscard]] const std::unique_ptr<LightManager>& get_light_manager() const noexcept;
+  [[nodiscard]] std::unique_ptr<Framebuffer> const&
+  get_framebuffer() const noexcept;
+  [[nodiscard]] std::unique_ptr<Camera> const& get_camera() const noexcept;
+  [[nodiscard]] std::unique_ptr<LightManager> const&
+  get_light_manager() const noexcept;
 
-  [[nodiscard]] const GLsizei& get_width() const noexcept;
-  [[nodiscard]] const GLsizei& get_height() const noexcept;
+  [[nodiscard]] GLsizei const& get_width() const noexcept;
+  [[nodiscard]] GLsizei const& get_height() const noexcept;
 
-  [[nodiscard]] const bool& is_initialized() const noexcept;
-private:
+  [[nodiscard]] bool const& is_initialized() const noexcept;
+
+ private:
   std::unique_ptr<Framebuffer> _framebuffer;
   std::unique_ptr<Camera> _camera;
   std::unique_ptr<LightManager> _lm;

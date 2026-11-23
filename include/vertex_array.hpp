@@ -1,11 +1,10 @@
-// MIT License
-//
-// Copyright (c) 2024 Ferhat Geçdoğan All Rights Reserved.
-// Distributed under the terms of the MIT License.
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2024-2026 Ferhat Geçdoğan.
+// This file is part of fre2d.
 //
 #pragma once
 
-#include <glad/glad.h>
+#include "gl_header.hpp"
 
 namespace fre2d {
 class ElementBuffer;

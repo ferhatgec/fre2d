@@ -1,11 +1,10 @@
-// MIT License
-//
-// Copyright (c) 2024 Ferhat Geçdoğan All Rights Reserved.
-// Distributed under the terms of the MIT License.
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2024-2026 Ferhat Geçdoğan.
+// This file is part of fre2d.
 //
 #pragma once
 
-#include <glad/glad.h>
+#include "gl_header.hpp"
 #include <array>
 #include <iostream>
 #include <string_view>
@@ -62,15 +61,22 @@ static constexpr std::array<std::string_view, 4> severity {
     case GL_INVALID_ENUM: { return 1; }
     case GL_INVALID_VALUE: { return 2; }
     case GL_INVALID_OPERATION: { return 3; }
+#ifdef GL_STACK_OVERFLOW
     case GL_STACK_OVERFLOW: { return 4; }
+#endif
+#ifdef GL_STACK_UNDERFLOW
     case GL_STACK_UNDERFLOW: { return 5; }
+#endif
     case GL_OUT_OF_MEMORY: { return 6; }
     case GL_INVALID_FRAMEBUFFER_OPERATION: { return 7; }
+#ifdef GL_CONTEXT_LOST
     case GL_CONTEXT_LOST: { return 8; }
+#endif
     default: { return 0; }
   }
 }
 
+#if !defined(__EMSCRIPTEN__) && !defined(FRE2D_EMSCRIPTEN)
 // maps message source codes to array indexes
 [[nodiscard]] static constexpr std::uint8_t map_gl_message_source(const GLenum& msg_src_code) noexcept {
   switch(msg_src_code) {
@@ -110,6 +116,7 @@ static constexpr std::array<std::string_view, 4> severity {
     default: { return 3; }
   }
 }
+#endif
 } // namespace fre2d::detail::error
 
 // can be used with legacy glGetError()
@@ -125,6 +132,7 @@ static void check(const GLenum& code, std::source_location loc = std::source_loc
             << ' ' << loc.function_name() << '\n';
 }
 
+#if !defined(__EMSCRIPTEN__) && !defined(FRE2D_EMSCRIPTEN)
 static void GLAPIENTRY error_callback(
   GLenum source,
   GLenum type,
@@ -134,7 +142,16 @@ static void GLAPIENTRY error_callback(
   const GLchar* message,
   const void* userParam
 ) {
-  std::cerr << "OpenGL error:\n"
+  (void)length;
+  (void)userParam;
+  if(severity == GL_DEBUG_SEVERITY_NOTIFICATION) {
+    return;
+  }
+  const char* level =
+    (type == GL_DEBUG_TYPE_ERROR || severity == GL_DEBUG_SEVERITY_HIGH)
+      ? "OpenGL error"
+      : "OpenGL warning";
+  std::cerr << level << ":\n"
                " -- details --\n"
             << "source: " << detail::error::sources[detail::error::map_gl_message_source(source)] << '\n'
             << "type: " << detail::error::message_types[detail::error::map_gl_message_type(type)] << '\n'
@@ -143,4 +160,5 @@ static void GLAPIENTRY error_callback(
             << "message: \"" << message << "\"\n"
                " -- end --\n";
 }
+#endif
 } // namespace fre2d
