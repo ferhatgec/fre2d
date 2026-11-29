@@ -6,15 +6,15 @@
 #include <light.hpp>
 
 namespace fre2d {
-void PointLight::set_position(const glm::vec2 &position) noexcept {
+void PointLight::set_position(glm::vec2 const& position) noexcept {
   this->_position = position;
 }
 
-void PointLight::set_ambient(const glm::vec3 &ambient) noexcept {
+void PointLight::set_ambient(glm::vec3 const& ambient) noexcept {
   this->_ambient = glm::vec4(ambient, 0.f);
 }
 
-void PointLight::set_diffuse(const glm::vec3 &diffuse) noexcept {
+void PointLight::set_diffuse(glm::vec3 const& diffuse) noexcept {
   this->_diffuse = glm::vec4(diffuse, 0.f);
 }
 
@@ -34,55 +34,57 @@ void PointLight::set_disabled(bool disabled) noexcept {
   this->_disabled = disabled;
 }
 
-[[nodiscard]] const glm::vec2 &PointLight::get_position() const noexcept {
+[[nodiscard]] glm::vec2 const& PointLight::get_position() const noexcept {
   return this->_position;
 }
 
-[[nodiscard]] const glm::vec4 &PointLight::get_ambient() const noexcept {
+[[nodiscard]] glm::vec4 const& PointLight::get_ambient() const noexcept {
   return this->_ambient;
 }
 
-[[nodiscard]] const glm::vec4 &PointLight::get_diffuse() const noexcept {
+[[nodiscard]] glm::vec4 const& PointLight::get_diffuse() const noexcept {
   return this->_diffuse;
 }
 
-[[nodiscard]] const float &PointLight::get_attenuation_constant() const noexcept {
+[[nodiscard]] float const&
+PointLight::get_attenuation_constant() const noexcept {
   return this->_constant;
 }
 
-[[nodiscard]] const float &PointLight::get_attenuation_linear() const noexcept {
+[[nodiscard]] float const& PointLight::get_attenuation_linear() const noexcept {
   return this->_linear;
 }
 
-[[nodiscard]] const float &PointLight::get_attenuation_quadratic() const noexcept {
+[[nodiscard]] float const&
+PointLight::get_attenuation_quadratic() const noexcept {
   return this->_quadratic;
 }
 
-[[nodiscard]] const int& PointLight::get_disabled() const noexcept {
+[[nodiscard]] int const& PointLight::get_disabled() const noexcept {
   return this->_disabled;
 }
 
-[[nodiscard]] glm::vec2 &PointLight::get_position_mutable() noexcept {
+[[nodiscard]] glm::vec2& PointLight::get_position_mutable() noexcept {
   return this->_position;
 }
 
-[[nodiscard]] glm::vec4 &PointLight::get_ambient_mutable() noexcept {
+[[nodiscard]] glm::vec4& PointLight::get_ambient_mutable() noexcept {
   return this->_ambient;
 }
 
-[[nodiscard]] glm::vec4 &PointLight::get_diffuse_mutable() noexcept {
+[[nodiscard]] glm::vec4& PointLight::get_diffuse_mutable() noexcept {
   return this->_diffuse;
 }
 
-[[nodiscard]] float &PointLight::get_attenuation_constant_mutable() noexcept {
+[[nodiscard]] float& PointLight::get_attenuation_constant_mutable() noexcept {
   return this->_constant;
 }
 
-[[nodiscard]] float &PointLight::get_attenuation_linear_mutable() noexcept {
+[[nodiscard]] float& PointLight::get_attenuation_linear_mutable() noexcept {
   return this->_linear;
 }
 
-[[nodiscard]] float &PointLight::get_attenuation_quadratic_mutable() noexcept {
+[[nodiscard]] float& PointLight::get_attenuation_quadratic_mutable() noexcept {
   return this->_quadratic;
 }
 
@@ -90,11 +92,11 @@ void PointLight::set_disabled(bool disabled) noexcept {
   return this->_disabled;
 }
 
-void AmbientLight::set_color(const glm::vec4& color) noexcept {
+void AmbientLight::set_color(glm::vec4 const& color) noexcept {
   this->_color = color;
 }
 
-[[nodiscard]] const glm::vec4& AmbientLight::get_color() const noexcept {
+[[nodiscard]] glm::vec4 const& AmbientLight::get_color() const noexcept {
   return this->_color;
 }
 

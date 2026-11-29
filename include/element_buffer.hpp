@@ -9,22 +9,25 @@
 
 namespace fre2d {
 namespace detail::element_buffer {
-static constexpr bool initialize_now { false };
-} // namespace fre2d::detail::element_buffer
+inline constexpr bool initialize_now{false};
+} // namespace detail::element_buffer
 
 class ElementBuffer {
-public:
-  explicit ElementBuffer(const std::vector<GLuint>& indices = {},
-                         bool initialize = detail::element_buffer::initialize_now) noexcept;
+ public:
+  explicit ElementBuffer(
+    std::vector<GLuint> const& indices = {},
+    bool initialize = detail::element_buffer::initialize_now
+  ) noexcept;
   ~ElementBuffer() noexcept;
 
   void bind() const noexcept;
   void unbind() const noexcept;
-  void initialize(const std::vector<GLuint>& indices) noexcept;
+  void initialize(std::vector<GLuint> const& indices) noexcept;
 
-  [[nodiscard]] const GLuint& get_ebo_id() const noexcept;
-  [[nodiscard]] const GLsizei& get_indices_count() const noexcept;
-private:
+  [[nodiscard]] GLuint const& get_ebo_id() const noexcept;
+  [[nodiscard]] GLsizei const& get_indices_count() const noexcept;
+
+ private:
   GLuint _ebo_id;
   GLsizei _indices_count;
 };

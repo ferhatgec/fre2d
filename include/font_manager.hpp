@@ -11,7 +11,7 @@
 
 namespace fre2d {
 namespace detail::font_manager {
-static constexpr bool initialize_now{true};
+inline constexpr bool initialize_now{true};
 } // namespace detail::font_manager
 
 // FT_Library is opaque pointer; but I kinda like hinting such that it's a

@@ -14,14 +14,14 @@ namespace fre2d {
 class Renderer;
 
 namespace detail::drawable {
-static constexpr glm::vec2 default_position{0.f, 0.f};
-static constexpr GLfloat default_rotation_radians{0.f};
-static constexpr glm::vec3 default_scale{1.f, 1.f, 1.f};
-static constexpr glm::vec4 default_color{1.f, 1.f, 1.f, 1.f};
-static constexpr bool default_flip_vertically{false};
-static constexpr bool default_flip_horizontally{false};
-static constexpr bool default_ignore_zoom{false};
-static constexpr bool default_affected_by_light{true};
+inline constexpr glm::vec2 default_position{0.f, 0.f};
+inline constexpr GLfloat default_rotation_radians{0.f};
+inline constexpr glm::vec3 default_scale{1.f, 1.f, 1.f};
+inline constexpr glm::vec4 default_color{1.f, 1.f, 1.f, 1.f};
+inline constexpr bool default_flip_vertically{false};
+inline constexpr bool default_flip_horizontally{false};
+inline constexpr bool default_ignore_zoom{false};
+inline constexpr bool default_affected_by_light{true};
 } // namespace detail::drawable
 
 class Camera;

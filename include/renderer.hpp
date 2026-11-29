@@ -15,9 +15,9 @@
 // well) (that's why this is in separate repo)
 namespace fre2d {
 namespace detail::renderer {
-static constexpr GLsizei default_width{800};
-static constexpr GLsizei default_height{600};
-static constexpr auto default_tests{GL_DEPTH_TEST | GL_STENCIL_TEST};
+inline constexpr GLsizei default_width{800};
+inline constexpr GLsizei default_height{600};
+inline constexpr auto default_tests{GL_DEPTH_TEST | GL_STENCIL_TEST};
 } // namespace detail::renderer
 
 class Renderer {

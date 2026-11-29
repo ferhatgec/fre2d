@@ -9,8 +9,8 @@
 
 namespace fre2d {
 namespace detail::circle {
-static constexpr GLfloat default_thickness{1.f};
-static constexpr auto default_vertex =
+inline constexpr GLfloat default_thickness{1.f};
+inline constexpr auto default_vertex =
   fre2d_default_glsl_version fre2d_default_buffer_layouts
   R"(
 out vec2 TexCoords;
@@ -30,7 +30,7 @@ void main() {
 }
 )";
 
-static constexpr auto default_fragment = fre2d_default_glsl_version
+inline constexpr auto default_fragment = fre2d_default_glsl_version
   R"(
 
 in vec2 TexCoords;

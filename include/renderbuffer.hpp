@@ -8,8 +8,8 @@
 
 namespace fre2d {
 namespace detail::renderbuffer {
-static constexpr GLuint default_internal_format{GL_DEPTH24_STENCIL8};
-static constexpr GLuint default_attachment{GL_DEPTH_STENCIL_ATTACHMENT};
+inline constexpr GLuint default_internal_format{GL_DEPTH24_STENCIL8};
+inline constexpr GLuint default_attachment{GL_DEPTH_STENCIL_ATTACHMENT};
 } // namespace detail::renderbuffer
 
 class Framebuffer;

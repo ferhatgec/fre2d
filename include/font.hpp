@@ -14,7 +14,7 @@
 
 namespace fre2d {
 namespace detail::font {
-static constexpr FT_UInt default_font_height{36};
+inline constexpr FT_UInt default_font_height{36};
 } // namespace detail::font
 
 using FreeType_Face = std::remove_pointer_t<FT_Face>;

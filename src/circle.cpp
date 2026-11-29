@@ -8,17 +8,15 @@
 #include <renderer.hpp>
 
 namespace fre2d {
-Circle::Circle() noexcept
-  : _thickness{detail::circle::default_thickness} {
-}
+Circle::Circle() noexcept : _thickness{detail::circle::default_thickness} {}
 
 Circle::Circle(
   GLsizei width,
   GLsizei height,
-  const glm::vec2& position,
-  const glm::vec4& color,
+  glm::vec2 const& position,
+  glm::vec4 const& color,
   GLfloat thickness,
-  const Texture& texture,
+  Texture const& texture,
   GLfloat rotation_rads,
   bool flip_vertically,
   bool flip_horizontally
@@ -39,10 +37,10 @@ Circle::Circle(
 void Circle::initialize_circle(
   GLsizei width,
   GLsizei height,
-  const glm::vec2& position,
-  const glm::vec4& color,
+  glm::vec2 const& position,
+  glm::vec4 const& color,
   GLfloat thickness,
-  const Texture& texture,
+  Texture const& texture,
   GLfloat rotation_rads,
   bool flip_vertically,
   bool flip_horizontally
@@ -61,23 +59,25 @@ void Circle::initialize_circle(
 }
 
 void Circle::before_draw_custom(
-  const Shader& shader,
-  const std::unique_ptr<Renderer>& rnd
+  Shader const& shader, std::unique_ptr<Renderer> const& rnd
 ) noexcept {
   this->before_draw_custom(shader, rnd->get_camera(), rnd->get_light_manager());
 }
 
 void Circle::before_draw_custom(
-    const Shader &shader, const std::unique_ptr<Camera> &cam,
-    const std::unique_ptr<LightManager> &lm) noexcept {
+  Shader const& shader,
+  std::unique_ptr<Camera> const& cam,
+  std::unique_ptr<LightManager> const& lm
+) noexcept {
   shader.set_float("Thickness", this->_thickness);
 }
 
-[[nodiscard]] const GLfloat& Circle::get_thickness() const noexcept {
+[[nodiscard]] GLfloat const& Circle::get_thickness() const noexcept {
   return this->_thickness;
 }
 
 void Circle::set_thickness(GLfloat thickness) noexcept {
-  this->_thickness = (thickness > 1.f) ? 1.f : (thickness < 0.f ? 0.f : thickness);
+  this->_thickness =
+    (thickness > 1.f) ? 1.f : (thickness < 0.f ? 0.f : thickness);
 }
 } // namespace fre2d

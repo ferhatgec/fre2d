@@ -147,4 +147,4 @@ void Rectangle::draw(
   this->_mesh.get_ebo().bind();
   glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 }
-}
+} // namespace fre2d

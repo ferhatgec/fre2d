@@ -9,9 +9,9 @@
 
 namespace fre2d {
 namespace detail::vertex {
-static constexpr auto default_position = glm::vec2(0.f, 0.f);
-static constexpr auto default_color = glm::vec4(1.f, 1.f, 1.f, 1.f);
-static constexpr auto default_tex_coord = glm::vec2(0.f, 0.f);
+inline constexpr auto default_position = glm::vec2(0.f, 0.f);
+inline constexpr auto default_color = glm::vec4(1.f, 1.f, 1.f, 1.f);
+inline constexpr auto default_tex_coord = glm::vec2(0.f, 0.f);
 } // namespace detail::vertex
 
 // contains no texture coordinates; used for Polygon class to explicitly use

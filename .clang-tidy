@@ -29,6 +29,7 @@ Checks: >
   modernize-*,
   -modernize-macro-to-enum,
   -modernize-return-braced-init-list,
+  -modernize-use-trailing-return-type,
   performance-*,
   readability-*,
   -readability-magic-numbers,
@@ -52,7 +53,7 @@ CheckOptions:
   readability-identifier-naming.StructCase: CamelCase
   readability-identifier-naming.VariableCase: lower_case
   readability-identifier-naming.FunctionCase: lower_case
-  readability-identifier-naming.PrivateMemberSuffix: '_'
+  readability-identifier-naming.PrivateMemberPrefix: '_'
   readability-identifier-naming.PrivateMemberCase: lower_case
   readability-identifier-naming.GlobalConstantCase: UPPER_CASE
   readability-identifier-naming.MacroDefinitionCase: UPPER_CASE

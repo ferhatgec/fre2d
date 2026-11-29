@@ -14,22 +14,25 @@ class VertexBuffer;
 }
 namespace fre2d {
 namespace detail::vertex_array {
-static constexpr bool initialize_now { false };
-} // namespace fre2d::detail
+inline constexpr bool initialize_now{false};
+} // namespace detail::vertex_array
 
 class VertexArray {
-public:
+ public:
   friend class Label;
 
-  explicit VertexArray(bool initialize = detail::vertex_array::initialize_now) noexcept;
+  explicit VertexArray(
+    bool initialize = detail::vertex_array::initialize_now
+  ) noexcept;
   ~VertexArray() noexcept;
 
   void bind() const noexcept;
   void unbind() const noexcept;
   void initialize() noexcept;
 
-  [[nodiscard]] const GLuint& get_vao_id() const noexcept;
-private:
+  [[nodiscard]] GLuint const& get_vao_id() const noexcept;
+
+ private:
   GLuint _vao_id;
 };
 } // namespace fre2d

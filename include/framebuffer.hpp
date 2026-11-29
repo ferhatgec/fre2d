@@ -14,7 +14,7 @@
 
 namespace fre2d {
 namespace detail::framebuffer {
-static constexpr auto default_vertex =
+inline constexpr auto default_vertex =
   fre2d_default_glsl_version fre2d_default_buffer_layouts
   R"(
 out vec2 TexCoords;
@@ -26,7 +26,7 @@ void main() {
 }
 )";
 
-static constexpr auto default_fragment = fre2d_default_glsl_version
+inline constexpr auto default_fragment = fre2d_default_glsl_version
   R"(
 in vec2 TexCoords;
 in vec4 Color;
@@ -36,7 +36,7 @@ void main() {
   FragColor = texture(ScreenTexture, TexCoords) * Color;
 })";
 
-static constexpr std::array<Vertex, 6> framebuffer_vertices{
+inline constexpr std::array<Vertex, 6> framebuffer_vertices{
   Vertex{{-1.0f, 1.0f}, detail::vertex::default_color, {0.f, 1.f}},
   Vertex{{-1.0f, -1.0f}, detail::vertex::default_color, {0.f, 0.f}},
   Vertex{{1.0f, -1.0f}, detail::vertex::default_color, {1.f, 0.f}},

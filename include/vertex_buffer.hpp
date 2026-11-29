@@ -11,9 +11,9 @@
 
 namespace fre2d {
 namespace detail::vertex_buffer {
-static constexpr bool initialize_now{false};
+inline constexpr bool initialize_now{false};
 static std::vector<Vertex> const default_vertices{};
-static constexpr std::array<Vertex, 0> default_vertices_array{};
+inline constexpr std::array<Vertex, 0> default_vertices_array{};
 } // namespace detail::vertex_buffer
 
 class VertexBuffer {
