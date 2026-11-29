@@ -177,17 +177,27 @@ void Label::draw(
       pos.y = this->_position.y - static_cast<GLfloat>(line_idx) * line_step;
       continue;
     }
+    const Font* used_font = &this->_font;
     auto const* ch_ptr = this->_font.get_glyph(cp);
+    if (!ch_ptr && this->_fallback_font) {
+      ch_ptr = this->_fallback_font->get_glyph(cp);
+      if (ch_ptr) {
+        used_font = this->_fallback_font;
+      }
+    }
     if(!ch_ptr) {
       continue;
     }
+    const float gscale =
+      (used_font != &this->_font && used_font->get_font_size() > 0 && this->_font.get_font_size() > 0)
+        ? (static_cast<float>(this->_font.get_font_size()) / static_cast<float>(used_font->get_font_size()))
+        : 1.0f;
     auto const& character = *ch_ptr;
     if(character.size.x > 0 && character.size.y > 0) {
-      float xpos = pos.x + static_cast<float>(character.bearing.x);
-      float ypos =
-        pos.y - static_cast<float>(character.size.y - character.bearing.y);
-      auto const w = static_cast<float>(character.size.x);
-      auto const h = static_cast<float>(character.size.y);
+      float xpos = pos.x + static_cast<float>(character.bearing.x) * gscale;
+      float ypos = pos.y - static_cast<float>(character.size.y - character.bearing.y) * gscale;
+      const auto w = static_cast<float>(character.size.x) * gscale;
+      const auto h = static_cast<float>(character.size.y) * gscale;
       std::array<Vertex, 6> vertices;
 
       if(this->_colors.index() == 1) {
@@ -213,7 +223,7 @@ void Label::draw(
       glDrawArrays(GL_TRIANGLES, 0, 6);
     }
 
-    pos.x += static_cast<GLfloat>(character.advance >> 6);
+    pos.x += static_cast<GLfloat>(character.advance >> 6) * gscale;
   }
 }
 
@@ -278,9 +288,21 @@ void Label::_recompute_layout() noexcept {
       ++lines;
       continue;
     }
-    if(auto const* g = this->_font.get_glyph(cp)) {
-      cur_w += static_cast<GLfloat>(g->advance >> 6);
-      first_line_h = std::max(first_line_h, static_cast<GLfloat>(g->bearing.y));
+    const Font* used_font = &this->_font;
+    const auto* g = this->_font.get_glyph(cp);
+    if (!g && this->_fallback_font) {
+      g = this->_fallback_font->get_glyph(cp);
+      if (g) {
+        used_font = this->_fallback_font;
+      }
+    }
+    if (g) {
+      const float gscale =
+        (used_font != &this->_font && used_font->get_font_size() > 0 && this->_font.get_font_size() > 0)
+          ? (static_cast<float>(this->_font.get_font_size()) / static_cast<float>(used_font->get_font_size()))
+          : 1.0f;
+      cur_w += static_cast<GLfloat>(g->advance >> 6) * gscale;
+      first_line_h = std::max(first_line_h, static_cast<GLfloat>(g->bearing.y) * gscale);
     }
   }
   this->_line_widths.push_back(cur_w);
@@ -309,6 +331,14 @@ void Label::set_align(LabelAlign align) noexcept {
     return;
   }
   this->_align = align;
+  this->_recompute_layout();
+}
+
+void Label::set_fallback_font(const Font* fallback) noexcept {
+  if (this->_fallback_font == fallback) {
+    return;
+  }
+  this->_fallback_font = fallback;
   this->_recompute_layout();
 }
 

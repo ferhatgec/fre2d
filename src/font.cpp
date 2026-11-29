@@ -30,6 +30,7 @@ void Font::initialize_font(
   }
   this->_char_map.clear();
   this->_unicode_map.clear();
+  this->_missing_unicode.clear();
   this->_font_size = font_size;
   FreeType_Face* raw_face = nullptr;
   if(
@@ -71,6 +72,8 @@ void Font::initialize_font(
         this->_char_map.insert({' ', make_synthetic_space()});
         continue;
       }
+    } else if(FT_Get_Char_Index(this->_face.get(), c) == 0) {
+      continue;
     }
     if(FT_Load_Char(this->_face.get(), c, FT_LOAD_RENDER) != 0) {
       if(c == ' ' && create_space_if_missing) {
@@ -110,12 +113,15 @@ void Font::initialize_font(
 
 bool Font::has_glyph(char32_t codepoint) const noexcept {
   if(
-    codepoint < 128 && this->_char_map.contains(static_cast<char>(codepoint))
+    codepoint < 255 && this->_char_map.contains(static_cast<char>(codepoint))
   ) {
     return true;
   }
   if(this->_unicode_map.contains(codepoint)) {
     return true;
+  }
+  if(this->_missing_unicode.contains(codepoint)) {
+    return false;
   }
   if(!this->_face) {
     return false;
@@ -129,6 +135,13 @@ Font::Character const* Font::load_unicode_glyph(
   char32_t codepoint
 ) const noexcept {
   if(!this->_face || this->_font_size == 0) {
+    return nullptr;
+  }
+  if(this->_missing_unicode.contains(codepoint)) {
+    return nullptr;
+  }
+  if(FT_Get_Char_Index(this->_face.get(), static_cast<FT_ULong>(codepoint)) == 0) {
+    this->_missing_unicode.insert(codepoint);
     return nullptr;
   }
   FT_Set_Pixel_Sizes(this->_face.get(), 0, this->_font_size);

@@ -136,6 +136,7 @@ class Label : public Drawable {
   void set_text(std::string const& text) noexcept;
   void set_color(glm::vec4 const& color) noexcept;
   void set_align(LabelAlign align) noexcept;
+  void set_fallback_font(Font const* fallback) noexcept;
 
   [[nodiscard]] LabelAlign get_align() const noexcept { return this->_align; }
   [[nodiscard]] GLfloat get_bbox_width() const noexcept {
@@ -158,6 +159,7 @@ class Label : public Drawable {
   ) noexcept;
 
   Font _font;
+  Font const* _fallback_font{nullptr};
   VertexArray _vao;
   VertexBuffer _vbo;
   std::string _text;

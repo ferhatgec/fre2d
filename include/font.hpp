@@ -6,6 +6,7 @@
 
 #include <memory>
 #include <unordered_map>
+#include <unordered_set>
 #include "font_manager.hpp"
 #include "shader.hpp"
 #include "texture.hpp"
@@ -63,5 +64,6 @@ class Font {
   FT_UInt _font_size{0};
   std::unordered_map<char, Character> _char_map;
   mutable std::unordered_map<char32_t, Character> _unicode_map;
+  mutable std::unordered_set<char32_t> _missing_unicode;
 };
 } // namespace fre2d
